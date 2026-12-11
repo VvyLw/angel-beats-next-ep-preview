@@ -1,5 +1,8 @@
 # 次回予告ジェネレーター
 
+[![GitHub Pages](https://img.shields.io/static/v1?label=GitHub+Pages&message=+&color=brightgreen&logo=github)](https://vvylw.github.io/angel-beats-next-ep-preview)
+[![Deploy to GitHub Pages](https://github.com/VvyLw/angel-beats-next-ep-preview/actions/workflows/pages.yml/badge.svg)](https://github.com/VvyLw/angel-beats-next-ep-preview/actions/workflows/pages.yml)
+
 セリフを入力すると、明朝体の文字が画面に散らばって現れる「次回予告」風の動画を作るブラウザアプリです。
 ビルド不要の静的サイトです。`src/` の中身をそのまま GitHub Pages に公開すれば動きます。
 
