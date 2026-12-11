@@ -1,7 +1,7 @@
 # 次回予告ジェネレーター
 
 セリフを入力すると、明朝体の文字が画面に散らばって現れる「次回予告」風の動画を作るブラウザアプリです。
-ビルド不要の静的サイトなので、GitHub Pages にそのまま置けば動きます。
+ビルド不要の静的サイトです。`main` ブランチに push すると、GitHub Actions が `src/` を GitHub Pages に公開します。
 
 ## 動画の構成
 
@@ -11,10 +11,14 @@
    - 画面全体がゆっくりズームアウトし、文字は中央へ寄りながら縮む
    - 古いセリフはぼけながら薄くなって消える
    - 各セリフの左上に `[c 番号]` のカット番号が付く
-3. **最後のセリフ**：単独で表示され、ズームが止まって静止する。BGMはこの直前にフェードアウトし終え、最後のセリフの表示・読み上げが始まる時点では止まっている
+3. **最後のセリフ**：次の順で間を取ってから、単独で表示される。ズームは止まって静止する
+   1. 最後から2番目のセリフが話し終わり、ぼけて完全に消える
+   2. BGMがフェードアウトする（既定1.8秒）
+   3. 無音のまま少し待つ（既定0.2秒）
+   4. 最後のセリフの表示・読み上げが始まる
 4. **末尾カード**：話数ラベル＋サブタイトル（約3.2秒、静止）
 
-動画の長さは **最大30秒** です。超えると警告が出て、書き出しボタンが押せなくなります（上限は `js/main.js` の `MAX_DURATION`）。
+動画の長さは **最大30秒** です。超えると警告が出て、書き出しボタンが押せなくなります（上限は `src/js/main.js` の `MAX_DURATION`）。
 
 ## セリフの書き方
 
@@ -36,7 +40,7 @@
 - 音声がないセリフは「1文字あたりの秒数」から表示時間を決めます
 - 冒頭カード・末尾カードにも音声を付けられます
 - BGMは動画の0秒から流れます。使うのは曲の「開始位置」から「使用する長さ」までの範囲で、既定は曲の0〜30秒です
-- BGMは最後のセリフが始まる時点で止まっているよう、そこから逆算してフェードアウトします（既定：1.8秒かけて消え、0.2秒の無音のあと最後のセリフ）。実際に何秒から何秒でフェードするかは、BGM欄の下に表示されます
+- BGMは、最後から2番目のセリフが完全に消えた時点からフェードアウトを始めます。消え終わってから最後のセリフが始まるので、最後から2番目と最後のセリフの間は「セリフが消える時間＋フェードアウトの長さ＋無音」だけ空きます。フェードアウトの長さと無音の長さはBGM欄で変えられ、BGMを読み込んでいなくても同じ間が取られます。実際の秒数はBGM欄の下に表示されます
 - セリフ中だけBGMの音量を下げることもできます
 - BGMは一度選ぶとブラウザ（IndexedDB）に記憶され、次に開いたときも自動で読み込まれます
 - 「前との間隔」をマイナスにすると、前のセリフと重ねられます
@@ -65,34 +69,40 @@
 
 ## GitHub Pages で公開する
 
-1. GitHub で新しいリポジトリを作る
-2. このフォルダの中身（`index.html` がリポジトリ直下に来るように）をアップロードする
-3. リポジトリの **Settings → Pages** で、Source を「Deploy from a branch」、Branch を `main` / `(root)` にして保存
-4. 数分後に `https://<ユーザー名>.github.io/<リポジトリ名>/` で開けます
+公開は `.github/workflows/pages.yml` が自動で行います。
 
-`index.html` を直接ダブルクリックして開くと、ブラウザの制限で JavaScript モジュールが読み込めません。手元で試すときは、このフォルダで `python3 -m http.server` などを実行して `http://localhost:8000/` を開いてください。
+1. GitHub で新しいリポジトリを作り、この中身（`src/`、`.github/`、`README.md`、`.gitignore`）を `main` ブランチに push する
+2. リポジトリの **Settings → Pages** で、Source を **「GitHub Actions」** にする
+3. 次の push から自動で公開されます（今すぐ公開するなら **Actions → Deploy to GitHub Pages → Run workflow**）
+4. 公開先は `https://<ユーザー名>.github.io/<リポジトリ名>/` です
+
+公開されるのは `src/` の中だけです。音源ファイル（mp3 / wav など）は `.gitignore` でリポジトリに入らないようにしてあります。
+
+手元で試すときは、`src/` で `python3 -m http.server` などを実行して `http://localhost:8000/` を開いてください。`index.html` を直接ダブルクリックして開くと、ブラウザの制限で JavaScript モジュールが読み込めません。
 
 ## ファイル構成
 
 ```
-index.html
-css/style.css
-js/main.js       画面・再生・保存
-js/parse.js      セリフ記法の解析
-js/layout.js     文字の組版（サイズ・字間・縦横）
-js/timeline.js   タイミング・ズーム・自動配置
-js/renderer.js   1コマの描画（冒頭・末尾カード含む）
-js/audio.js      音声の読み込みとミックス
-js/export.js     MP4 / WebM 書き出し
-vendor/mp4-muxer.mjs  MP4 コンテナ書き込み（MIT License）
+.github/workflows/pages.yml  src/ を GitHub Pages に公開
+src/
+  index.html
+  css/style.css
+  js/main.js       画面・再生・保存
+  js/parse.js      セリフ記法の解析
+  js/layout.js     文字の組版（サイズ・字間・縦横）
+  js/timeline.js   タイミング・ズーム・自動配置
+  js/renderer.js   1コマの描画（冒頭・末尾カード含む）
+  js/audio.js      音声の読み込みとミックス
+  js/export.js     MP4 / WebM 書き出し
+  vendor/mp4-muxer.mjs  MP4 コンテナ書き込み（MIT License）
 ```
 
 見た目の主な数値（参考映像からの計測値）は次の場所にあります。
 
-- 文字サイズ・強調倍率・字間：`js/layout.js` の `SIZE_PX`、`EMPH_MUL`、`TRACK_EM`
-- フェード時間：`js/timeline.js` の `FADE_DUR`（0.6秒）
+- 文字サイズ・強調倍率・字間：`src/js/layout.js` の `SIZE_PX`、`EMPH_MUL`、`TRACK_EM`
+- フェード時間：`src/js/timeline.js` の `FADE_DUR`（0.6秒）
 - ズーム速度：画面の「演出 → ズームアウト速度」（既定 0.33/秒）
-- カードの寸法：`js/renderer.js` の `drawOpen` / `drawEnd`
+- カードの寸法：`src/js/renderer.js` の `drawOpen` / `drawEnd`
 
 ## 素材について
 

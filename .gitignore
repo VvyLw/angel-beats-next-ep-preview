@@ -1,0 +1,7 @@
+# 音源はリポジトリに入れない（Pagesで公開配布されるため）
+*.mp3
+*.wav
+*.m4a
+*.ogg
+*.flac
+.DS_Store
